@@ -3,31 +3,28 @@
 #include <iostream>
 #include <unistd.h>
 #include <numeric>
+#include <vector>
 
 DataManager::DataManager(SensorData& sensor_data) : sensor_data(sensor_data) {}
 
 void DataManager::run() {
+    // First reading not analysed yet, per sensor. StorageManager owns the
+    // "valid" flag, so both threads see every reading.
+    std::vector<size_t> next(10, 0);
+
     while (true) {
         for (int id = 0; id < 10; id++) {
             SensorReading reading = sensor_data.getReading(id);
-            size_t count = sensor_data.getReadingCount(id);
+            size_t count = reading.temperatures.size();
 
-            if (count == 0) {
+            if (next[id] == count) {
                 continue;
             }
 
-            double sum = 0.0;
-            size_t valid_count = 0;
-            for (size_t i = 0; i < count; i++) {
-                if (reading.valid[i]) {
-                    sum += reading.temperatures[i];
-                    valid_count++;
-                }
-            }
-
-            if (valid_count == 0) {
-                continue;
-            }
+            double sum = std::accumulate(reading.temperatures.begin() + next[id],
+                                         reading.temperatures.end(), 0.0);
+            size_t valid_count = count - next[id];
+            next[id] = count;
 
             double avg_temp = sum / valid_count;
             std::cout << "Data Manager: Sensor ID: " << id << ", Average Temp: " << avg_temp << "\n";
@@ -39,12 +36,6 @@ void DataManager::run() {
             } else if (avg_temp < 10.0) {
                 std::cout << "Data Manager: Sensor ID: " << id << " - Too cold\n";
                 std::cout.flush();
-            }
-
-            for (size_t i = 0; i < count; i++) {
-                if (reading.valid[i]) {
-                    sensor_data.markProcessed(id, i);
-                }
             }
         }
 

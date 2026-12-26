@@ -61,54 +61,29 @@ void ConnectionManager::run() {
         std::cout << "Connection Manager: New connection accepted\n";
         std::cout.flush();
 
+        // TCP is a byte stream: one read() can hold part of a message or several
+        // messages, so collect bytes and handle one line at a time.
+        std::string pending;
         while (true) {
             char buffer[256];
-            int n = read(client_fd, buffer, 255);
+            ssize_t n = read(client_fd, buffer, sizeof(buffer));
             if (n <= 0) {
                 std::cout << "Connection Manager: Connection closed by client\n";
                 std::cout.flush();
                 break;
             }
-            buffer[n] = '\0';
+            pending.append(buffer, static_cast<size_t>(n));
 
-            std::string data(buffer);
-            std::cout << "Connection Manager: Received data: " << data << "\n";
-            std::cout.flush();
-
-            int id = -1;
-            double temp = 0.0;
-            std::stringstream ss(data);
-            std::string token;
-
-            if (std::getline(ss, token, ',')) {
-                if (token.substr(0, 3) == "ID:") {
-                    try {
-                        id = std::stoi(token.substr(3));
-                    } catch (...) {
-                        std::cerr << "Connection Manager: Invalid ID format: " << token << "\n";
-                        std::cerr.flush();
-                        continue;
-                    }
-                }
+            size_t end;
+            while ((end = pending.find('\n')) != std::string::npos) {
+                handleMessage(pending.substr(0, end));
+                pending.erase(0, end + 1);
             }
 
-            if (std::getline(ss, token, ',')) {
-                if (token.substr(0, 5) == "Temp:") {
-                    try {
-                        temp = std::stod(token.substr(5));
-                    } catch (...) {
-                        std::cerr << "Connection Manager: Invalid temperature format: " << token << "\n";
-                        std::cerr.flush();
-                        continue;
-                    }
-                }
-            }
-
-            if (id >= 0) {
-                sensor_data.addReading(id, temp);
-            } else {
-                std::cerr << "Connection Manager: Invalid sensor ID: " << id << "\n";
+            if (pending.size() > MAX_MESSAGE_LENGTH) {
+                std::cerr << "Connection Manager: Message too long, closing connection\n";
                 std::cerr.flush();
+                break;
             }
         }
 
@@ -116,4 +91,30 @@ void ConnectionManager::run() {
     }
 
     close(server_fd);
+}
+
+// Parses one message such as "ID:2,Temp:18.31" and stores the reading.
+void ConnectionManager::handleMessage(const std::string& data) {
+    std::cout << "Connection Manager: Received data: " << data << "\n";
+    std::cout.flush();
+
+    std::stringstream ss(data);
+    std::string id_part, temp_part;
+    std::getline(ss, id_part, ',');
+    std::getline(ss, temp_part, ',');
+
+    if (id_part.compare(0, 3, "ID:") != 0 || temp_part.compare(0, 5, "Temp:") != 0) {
+        std::cerr << "Connection Manager: Invalid message: " << data << "\n";
+        std::cerr.flush();
+        return;
+    }
+
+    try {
+        int id = std::stoi(id_part.substr(3));
+        double temp = std::stod(temp_part.substr(5));
+        sensor_data.addReading(id, temp);
+    } catch (const std::exception&) {
+        std::cerr << "Connection Manager: Invalid number in message: " << data << "\n";
+        std::cerr.flush();
+    }
 }

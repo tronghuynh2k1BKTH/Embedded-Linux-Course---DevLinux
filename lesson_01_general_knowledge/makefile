@@ -8,6 +8,7 @@ LIB_SHARED_DIR := $(LIB_DIR)/shared
 LIB_STATIC_DIR := $(LIB_DIR)/static
 
 create_objs:
+	mkdir -p $(OBJ_DIR) $(BIN_DIR) $(LIB_SHARED_DIR) $(LIB_STATIC_DIR)
 	gcc -c -fPIC $(SRC_DIR)/EarthHello.c -o $(OBJ_DIR)/EarthHello.o -I $(INC_DIR)
 	gcc -c -fPIC $(SRC_DIR)/AlienHello.c -o $(OBJ_DIR)/AlienHello.o -I $(INC_DIR)
 	gcc -c $(SRC_DIR)/main.c -o $(OBJ_DIR)/main.o -I $(INC_DIR)

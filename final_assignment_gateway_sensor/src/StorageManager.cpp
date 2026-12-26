@@ -46,7 +46,7 @@ void StorageManager::run() {
     while (true) {
         for (int id = 0; id < 10; id++) {
             SensorReading reading = sensor_data.getReading(id);
-            size_t count = sensor_data.getReadingCount(id);
+            size_t count = reading.temperatures.size(); // size of this copy, not of the live data
 
             for (size_t i = 0; i < count; i++) {
                 if (!reading.valid[i]) {

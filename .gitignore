@@ -1,0 +1,20 @@
+# Build output
+*.o
+*.a
+*.so
+*.ko
+*.mod
+*.mod.c
+*.out
+.*.cmd
+Module.symvers
+modules.order
+bin/
+obj/
+lesson_06_socket_project/chat
+
+# Runtime data
+*.db
+*.log
+
+.DS_Store

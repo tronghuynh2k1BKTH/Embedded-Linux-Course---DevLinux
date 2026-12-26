@@ -53,7 +53,7 @@ int main(int argc, char* argv[]) {
     for (int i = 0; i < 20; i++) {
         double temp = dis(gen);
         std::stringstream msg;
-        msg << "ID:" << sensor_id << ",Temp:" << temp;
+        msg << "ID:" << sensor_id << ",Temp:" << temp << "\n"; // one message per line
         std::string data = msg.str();
 
         int n = write(sock, data.c_str(), data.length());
@@ -61,10 +61,10 @@ int main(int argc, char* argv[]) {
             std::cerr << "Sensor Node: Failed to send data: " << std::strerror(errno) << "\n";
             break;
         }
-        std::cout << "Sensor Node " << sensor_id << ": Sent data: " << data << "\n";
+        std::cout << "Sensor Node " << sensor_id << ": Sent data: " << data;
         std::cout.flush();
 
-        sleep(0.5);
+        usleep(500000); // 0.5 s; sleep() only takes whole seconds
     }
 
     close(sock);
